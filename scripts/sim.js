@@ -41,6 +41,10 @@ for (let g = 0; g < games; g++) {
     else if (dev.length && Math.random() < 0.75) a = { type: 'develop', t: pick(dev) };
     else if (atk.length) a = { type: 'attack', ...pick(atk) };
     else if (mv.length && Math.random() < 0.2) a = { type: 'move', t: pick(mv) };
+    else if (E.supportOptions(st, s).size && Math.random() < 0.3) {
+      const [t, srcs] = pick([...E.supportOptions(st, s)]);
+      a = { type: 'support', src: pick(srcs), t };
+    }
     else a = { type: 'end' };
     const err = E.applyAction(st, s, a);
     if (err) throw new Error(`${err} ${JSON.stringify(a)}`);

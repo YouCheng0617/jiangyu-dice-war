@@ -280,6 +280,7 @@ function Game({ st, you, act }) {
       atk: E.atkOptions(st, you),
       move: E.moveOptions(st, you),
       clear: E.clearOptions(st, you),
+      support: E.supportOptions(st, you),
       emperor: E.emperorOptions(st, you),
       recap: E.needsCapital(st, you),
     };
@@ -295,6 +296,7 @@ function Game({ st, you, act }) {
     if (mode === 'atk') for (const a of opts.atk) { r.srcs.add(a.src); if (src < 0 || a.src === src) r.targets.add(a.t); }
     if (mode === 'move') opts.move.forEach((t) => r.targets.add(t));
     if (mode === 'clear') opts.clear.forEach((t) => r.targets.add(t));
+    if (mode === 'support') for (const t of opts.support.keys()) r.targets.add(t);
     if (mode === 'emperor') opts.emperor.forEach((t) => r.targets.add(t));
     return r;
   }, [st, myTurn, mode, src, opts]);
@@ -325,6 +327,7 @@ function Game({ st, you, act }) {
     else if (mode === 'atk') doIt(t, pointerType, () => act({ type: 'attack', src: atkSrcFor(t), t }));
     else if (mode === 'move') doIt(t, pointerType, () => act({ type: 'move', t }));
     else if (mode === 'clear') doIt(t, pointerType, () => act({ type: 'clear', t }));
+    else if (mode === 'support') doIt(t, pointerType, () => act({ type: 'support', src: opts.support.get(t)[0], t }));
     else if (mode === 'emperor') doIt(t, pointerType, () => act({ type: 'emperor', t }));
   };
 
@@ -348,6 +351,7 @@ function Game({ st, you, act }) {
     else if (mode === 'move') hint = '首都只能遷到相鄰、沒有標記的自有領土（耗用本回合行動）。';
     else if (mode === 'emperor') hint = '天皇：免費遷到任意自有領土。目的地原有標記清空，但舊首都的標記會跟著帶過去。';
     else if (mode === 'clear') hint = '美食家：選一塊有標記的自有領土，清掉 1 層（不耗行動）。';
+    else if (mode === 'support') hint = '支援：點一塊有標記的自有領土，從相鄰的自有領土出兵。擲 d6，1–3 成功消除 1 層標記，4–6 無事發生。';
     else hint = '這回合選一件事做：開墾、佔領或遷都。';
   }
   const touchConfirm = confirmT >= 0 && confirmT === focus;
@@ -393,6 +397,7 @@ function Game({ st, you, act }) {
           <section className="actions" aria-label="行動">
             <ActBtn k="dev" label="開墾" n={opts.dev.size} mode={mode} pick={pickMode} off={st.chain === 'atk'} />
             <ActBtn k="atk" label="佔領" n={opts.atk.length ? new Set(opts.atk.map((a) => a.t)).size : 0} mode={mode} pick={pickMode} off={st.chain === 'dev'} />
+            <ActBtn k="support" label="支援" n={opts.support.size} mode={mode} pick={pickMode} off={!!st.chain} />
             <ActBtn k="move" label="遷都" n={opts.move.length} mode={mode} pick={pickMode} off={!!st.chain} />
             {me?.nation === 'JP' && <ActBtn k="emperor" label="天皇遷都" n={opts.emperor.length} mode={mode} pick={pickMode} off={false} free />}
             {me?.nation === 'IT' && <ActBtn k="clear" label="清除標記" n={opts.clear.length} mode={mode} pick={pickMode} off={false} free />}
@@ -559,6 +564,7 @@ function Rules() {
         <li>有標記的領土不能出兵、也不能從那裡開墾。連續 {E.RECOVER} 回合沒有新標記，會自動消除 1 層。</li>
         <li><b>首都</b>需 3 層標記；打首都沒有大成功、失敗也不冷卻。從首都出兵不會大失敗。第一次失守：那塊地歸攻方，失守方免費另選一塊自己的領土當新首都；<b>第二次失守即滅國</b>，全部領土歸攻方。</li>
         <li><b>遷都</b>：搬到與首都陸路相鄰、沒有標記的自有領土。</li>
+        <li><b>支援</b>：選一塊有標記的自有領土，從陸路相鄰的自有領土出兵。擲 d6，1–3 成功消除 1 層標記，4–6 失敗什麼都不變。</li>
       </ul>
     </details>
   );
