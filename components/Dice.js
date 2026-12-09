@@ -36,20 +36,12 @@ export default function Dice({ ev, color, mine, onDone }) {
   return (
     <div className="dice" onClick={() => final && finish()} role="dialog" aria-live="polite">
       <div className="dbox" style={{ '--pc': color }}>
-        <div className="dwho">{mine ? '你的行動' : '對手行動'}</div>
         <div className="dtitle">{ev.title}</div>
         <div className="dsub">{ev.sub}</div>
         <div className={'die ' + cls}>
           <span>{face}</span>
-          <small>d{ev.sides}</small>
-        </div>
-        <div className="strip big" aria-hidden="true">
-          {ev.strip.map((x, i) => (
-            <i key={i} className={x.toLowerCase() + (final && i + 1 === ev.r ? ' on' : '')}>{i + 1}</i>
-          ))}
         </div>
         <div className={'dres ' + cls}>{final ? RES_LABEL[ev.res] : '擲骰中…'}</div>
-        <div className="dhint">{final ? '點一下繼續' : ' '}</div>
       </div>
     </div>
   );

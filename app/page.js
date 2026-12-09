@@ -114,7 +114,7 @@ export default function Home() {
           </div>
         </div>
         <div className="topr">
-          {(st || busy) && <span className={'net ' + (conn ? 'ok' : 'down')}>{conn ? (guest && !hostOn ? '房主離線' : '已連線') : '連線中…'}</span>}
+          {(st || busy) && <span className={'net ' + (!conn ? 'wait' : guest && !hostOn ? 'down' : 'ok')}>{conn ? (guest && !hostOn ? '房主離線' : '已連線') : '連線中…'}</span>}
           {st && <button className="btn ghost sm" onClick={leave}>{view?.you === 0 ? '解散房間' : '離開房間'}</button>}
         </div>
       </header>

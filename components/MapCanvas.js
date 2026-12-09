@@ -29,7 +29,7 @@ export default function MapCanvas({ map, st, ui, onTap, onHover }) {
     const g = buildGeo(map, dpr, th);
     g.hatchP = ctx.createPattern(g.hatch, 'repeat');
     g.burnP = ctx.createPattern(g.burn, 'repeat');
-    const edge = { key: '', paths: [] }, own = { key: '', canvas: null }, rings = new Map();
+    const edge = { key: '', paths: [] }, own = { key: '', canvas: null }, rings = new Map(), fx = {};
     // 各國水墨國徽：載入完成後重畫領土層（領土會變成那張圖）
     const logos = {}, envx = { logoN: 0 };
     for (const k of Object.keys(NATIONS)) {
@@ -41,7 +41,9 @@ export default function MapCanvas({ map, st, ui, onTap, onHover }) {
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const draw = (ts) => {
       const { st, ui } = live.current;
-      drawScene(ctx, g, map, st, ui, ts, { th, ncol, dpr, reduce, edge, own, rings, logos, cap: 'flag', capBig: true, get logoN() { return envx.logoN; }, cssW: cv.clientWidth });
+      drawScene(ctx, g, map, st, ui, ts, { th, ncol, dpr, reduce, edge, own, rings, fx, ripple: live.current.ripple, logos, cap: 'flag', capBig: true, get logoN() { return envx.logoN; }, cssW: cv.clientWidth });
+      // 震屏：整張地圖短暫抖動
+      cv.style.transform = fx.off ? `translate(${fx.off[0].toFixed(2)}px, ${fx.off[1].toFixed(2)}px)` : '';
       raf = requestAnimationFrame(draw);
     };
     raf = requestAnimationFrame(draw);
@@ -89,7 +91,11 @@ export default function MapCanvas({ map, st, ui, onTap, onHover }) {
         if (t !== lastHover.current) { lastHover.current = t; live.current.onHover?.(t); }
       }}
       onPointerLeave={() => { lastHover.current = -1; live.current.onHover?.(-1); }}
-      onClick={(e) => live.current.onTap?.(pick(e, lastType.current === 'touch'), lastType.current)}
+      onClick={(e) => {
+        const r = ref.current.getBoundingClientRect(), m = live.current.map;
+        live.current.ripple = { x: ((e.clientX - r.left) / r.width) * m.W * CS, y: ((e.clientY - r.top) / r.height) * m.H * CS, t0: performance.now() };
+        live.current.onTap?.(pick(e, lastType.current === 'touch'), lastType.current);
+      }}
     />
   );
 }
