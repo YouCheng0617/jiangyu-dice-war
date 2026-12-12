@@ -361,7 +361,7 @@ function Game({ st, you, act }) {
       <section className="board">
         <div className={'banner' + (myTurn ? ' mine' : '')} style={{ '--pc': curN.color }} role="status" aria-live="polite">
           <span className="bdot" />
-          {st.phase === 'over' ? '戰爭結束' : st.phase === 'capital' ? '定都階段' : `第 ${st.round} / ${E.MAX_ROUNDS} 回合`}
+          {st.phase === 'over' ? '戰爭結束' : st.phase === 'capital' ? '定都階段' : `第 ${st.round} / ${E.roundCap(st)} 回合`}
           <span className="bsep">·</span>
           {st.phase !== 'over' && <b>{myTurn ? '▶ 輪到你行動' : `等待 ${curN.name} 行動`}</b>}
         </div>
@@ -373,7 +373,7 @@ function Game({ st, you, act }) {
               {st.why === 'time' ? (
                 <>
                   <h2>{st.winner < 0 ? '雙方平手' : `${E.natOf(st, st.winner).name} 領土最多`}</h2>
-                  <p>第 {E.MAX_ROUNDS} 回合時間到。{st.winner < 0
+                  <p>第 {E.roundCap(st)} 回合時間到。{st.winner < 0
                     ? `雙方各有 ${E.cnt(st, 0)} 塊領土。`
                     : `${st.players[st.winner].name} 以 ${E.cnt(st, st.winner)} 塊領土獲勝。`}</p>
                 </>
