@@ -140,6 +140,10 @@ export default function Home() {
 // ── 入口 ──────────────────────────────────────────
 function Entry({ name, setName, onCreate, onJoin, busy }) {
   const [code, setCode] = useState('');
+  // 有輸入房號時，主按鈕直接變成「加入房間」
+  const typed = code.trim().length > 0;
+  const full = code.trim().length >= CODE_LEN;
+  const join = () => { if (full) onJoin(code.trim().toUpperCase()); };
   return (
     <main className="entry">
       <section className="hero">
@@ -157,11 +161,12 @@ function Entry({ name, setName, onCreate, onJoin, busy }) {
       <section className="card join">
         <label className="lbl" htmlFor="pname">你的名字</label>
         <input id="pname" className="input" maxLength={12} placeholder="例如：小明" value={name} onChange={(e) => setName(e.target.value)} />
-        <button className="btn primary" disabled={busy} onClick={onCreate}>{busy ? '連線中…' : '建立房間'}</button>
+        <button className="btn primary" disabled={busy || (typed && !full)} onClick={typed ? join : onCreate}>
+          {busy ? '連線中…' : !typed ? '建立房間' : full ? `加入房間 ${code.trim()}` : `房號還差 ${CODE_LEN - code.trim().length} 碼`}
+        </button>
         <div className="or"><span>或輸入朋友給你的房號</span></div>
-        <form className="row" onSubmit={(e) => { e.preventDefault(); if (code.trim()) onJoin(code.trim().toUpperCase()); }}>
+        <form className="row" onSubmit={(e) => { e.preventDefault(); join(); }}>
           <input id="rcode" className="input code" maxLength={CODE_LEN} placeholder="ABCDE" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} aria-label="房號" />
-          <button className="btn" disabled={busy || code.trim().length < CODE_LEN} type="submit">加入</button>
         </form>
         <p className="muted small">開房的人就是房主，遊戲在房主的瀏覽器上運算。房主要開著這個頁面，對局才能進行。</p>
       </section>
@@ -366,7 +371,6 @@ function Game({ st, you, act }) {
     <main className="game">
       <section className="board">
         <div className={'banner' + (myTurn ? ' mine' : '')} style={{ '--pc': curN.color }} role="status" aria-live="polite">
-          <span className="bdot" />
           {st.phase === 'over' ? '戰爭結束' : st.phase === 'capital' ? '定都階段' : `第 ${st.round} / ${E.roundCap(st)} 回合`}
           <span className="bsep">·</span>
           {st.phase !== 'over' && <b>{myTurn ? '▶ 輪到你行動' : `等待 ${curN.name} 行動`}</b>}
@@ -403,7 +407,7 @@ function Game({ st, you, act }) {
           <section className="actions" aria-label="行動">
             <ActBtn k="dev" label="開墾" n={opts.dev.size} mode={mode} pick={pickMode} off={st.chain === 'atk'} />
             <ActBtn k="atk" label="佔領" n={opts.atk.length ? new Set(opts.atk.map((a) => a.t)).size : 0} mode={mode} pick={pickMode} off={st.chain === 'dev'} />
-            <ActBtn k="port" label={`蓋港口 ${E.PORT_COST}礦`}n={opts.port.length} mode={mode} pick={pickMode} off={!!st.chain} />
+            <ActBtn k="port" label="蓋港口" cost={`×${E.PORT_COST}礦`} n={opts.port.length} mode={mode} pick={pickMode} off={!!st.chain} />
             <ActBtn k="support" label="支援" n={opts.support.size} mode={mode} pick={pickMode} off={!!st.chain} />
             <ActBtn k="move" label="遷都" n={opts.move.length} mode={mode} pick={pickMode} off={!!st.chain} />
             {me?.nation === 'JP' && <ActBtn k="emperor" label="天皇遷都" n={opts.emperor.length} mode={mode} pick={pickMode} off={false} free />}
@@ -422,11 +426,11 @@ function Game({ st, you, act }) {
   );
 }
 
-function ActBtn({ k, label, n, mode, pick, off, free }) {
+function ActBtn({ k, label, n, mode, pick, off, free, cost }) {
   return (
     <button className={'btn act' + (mode === k ? ' on' : '')} disabled={off || n === 0} onClick={() => pick(k)} aria-pressed={mode === k}>
       <span>{label}</span>
-      <small>{free ? '免費・' : ''}{n} 處</small>
+      <small>{free ? '免費・' : ''}{cost ? `${cost}・` : ''}{n} 處</small>
     </button>
   );
 }
@@ -475,7 +479,7 @@ function InfoCard({ st, you, map, t, odds, mode, sel, opts, confirm }) {
       <dl className="facts">
         <dt>歸屬</dt><dd>{owner ? `${n.name}（${owner.name}）` : '無主之地'}</dd>
         <dt>面積</dt><dd>{T.size} 格</dd>
-        <dt>礦產</dt><dd>每回合 {T.ore || 0} 礦{T.mtn ? '（山脈）' : ''}</dd>
+        <dt>礦產</dt><dd>每回合 {(T.ore || 0) + (cap ? E.CAP_ORE : 0)} 礦{T.mtn ? '（山脈）' : ''}{cap ? `（含首都 +${E.CAP_ORE}）` : ''}</dd>
         <dt>鄰接</dt><dd>陸路 {map.landAdj[t].size}・海路 {map.seaAdj[t].size}</dd>
         {x.port && <><dt>設施</dt><dd>港口（可跨海出兵或開墾）</dd></>}
         {owner && <><dt>佔領標記</dt><dd className={x.m ? 'warn' : ''}>{x.m} / {E.need(st, t)}{x.m ? `（${E.RECOVER} 回合無新標記會 −1）` : ''}</dd></>}
@@ -565,8 +569,8 @@ function Rules() {
       <summary>規則與判定表</summary>
       <ul>
         <li>每回合只能做一件事：<b>開墾</b>、<b>佔領</b>、<b>蓋港口</b>、<b>支援</b>或<b>遷都</b>。</li>
-        <li><b>礦</b>：每塊領土每回合產礦，一般領土 0–1、山脈 2–3。輪到你時自動把所有領土的礦收進礦庫。</li>
-        <li><b>港口</b>：花 {E.PORT_COST} 礦，在沿海、沒有標記的自有領土上蓋港口（耗用一回合）。<b>沒有港口的領土不能跨海出兵或開墾</b>；港口隨領土失守而消失。</li>
+        <li><b>礦</b>：每塊領土每回合產礦，一般領土 0–1、山脈 2–3，首都另外 +{E.CAP_ORE}。輪到你時自動把所有領土的礦收進礦庫。</li>
+        <li><b>港口</b>：花 {E.PORT_COST} 礦，在沿海、沒有標記的自有領土上蓋港口（耗用一回合）。<b>沒有港口的領土不能跨海出兵或開墾</b>；港口隨領土失守而消失，但以<b>大成功</b>拿下時港口會完整保留給攻方。</li>
         <li><b>開墾</b>：與自己可用領土陸路相連的空地必定成功；從港口隔海相連時擲 d6，出 1 或 6 失敗；開墾山脈也要擲 d6，與跨海疊加。</li>
         <li><b>佔領</b>擲 d12：擲 1 為大失敗、擲 12 為大成功（各 8%）；2–11 加修正值 ≥ 7 為成功，否則失敗。</li>
         <li>修正值：國力差（敵方領土數 − 我方領土數）÷ 3，上限 ±2，打大國比較容易；跨海 −1；再加國家技能。總和限 ±4。</li>

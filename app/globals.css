@@ -129,14 +129,16 @@ p { margin: 0; }
   cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none;
 }
 .legend { margin-top: 10px; font-size: 12px; color: var(--muted); }
+/* 回合條：跟連線狀態同款，毛筆字加底線，不用外框 */
 .banner {
-  display: inline-flex; align-items: center; gap: 8px; margin-bottom: 10px;
-  padding: 6px 12px; border-radius: 99px; background: var(--panel); border: 1px solid var(--line); font-size: 14px;
+  display: inline-flex; align-items: baseline; gap: 8px; margin-bottom: 10px;
+  font: 400 16px var(--f-brush, var(--f-display)); letter-spacing: .08em; white-space: nowrap;
+  padding: 1px 0 3px; border-bottom: 2px solid var(--pc, currentColor); color: var(--text);
 }
-.bdot { width: 9px; height: 9px; border-radius: 50%; background: var(--pc); box-shadow: 0 0 0 3px color-mix(in srgb, var(--pc) 30%, transparent); }
+.banner b { font-weight: 400; color: var(--pc, var(--text)); }
 .bsep { color: var(--muted); }
-/* 輪到你：回合條只變金色字，真正醒目的效果放在回合卡上 */
-.banner.mine { border-color: var(--brass); }
+/* 輪到你：底線和字變金色 */
+.banner.mine { border-bottom-color: var(--brass); }
 .banner.mine b { color: var(--brass); }
 /* 輪到你：回合卡發光脈動 + 右上角小標籤 */
 .turn.active { border-color: var(--brass); animation: turnglow 1.4s ease-in-out infinite alternate; }
@@ -191,6 +193,7 @@ p { margin: 0; }
 .actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(72px, 1fr)); gap: 6px; }
 .btn.act { display: flex; flex-direction: column; align-items: center; gap: 0; padding: 9px 6px; }
 .btn.act span { font: 700 16px var(--f-display); }
+.btn.act span, .btn.act small { white-space: nowrap; }
 .btn.act small { font-size: 11px; color: var(--muted); font-family: var(--f-mono); }
 .btn.act.on { background: var(--brass); border-color: var(--brass); color: var(--on-brass); }
 .btn.act.on small { color: var(--on-brass-2); }
