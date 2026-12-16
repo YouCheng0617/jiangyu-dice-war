@@ -7,12 +7,12 @@ const games = 60;
 for (let g = 0; g < games; g++) {
   const type = ['continent', 'islands', 'mixed'][g % 3];
   const st = E.newRoom('TEST');
-  st.players.push(E.newPlayer('A'), E.newPlayer('B'));
+  const np = 2 + (Math.floor(g / 3) % 3); // 2、3、4 人輪流
+  for (let i = 0; i < np; i++) E.addPlayer(st, 'ABCD'[i]);
   E.applyAction(st, 0, { type: 'mapType', mapType: type });
-  E.applyAction(st, 0, { type: 'mapSize', mapSize: ['small', 'medium', 'large'][g % 3] });
-  const [n1, n2] = [...E.NATION_KEYS].sort(() => Math.random() - 0.5);
-  E.applyAction(st, 0, { type: 'nation', nation: n1 });
-  E.applyAction(st, 1, { type: 'nation', nation: n2 });
+  E.applyAction(st, 0, { type: 'mapSize', mapSize: ['small', 'medium', 'large'][g % 3] }); // 4 人時非大圖會被拒絕
+  const nats = [...E.NATION_KEYS].sort(() => Math.random() - 0.5).slice(0, np);
+  nats.forEach((k, i) => E.applyAction(st, i, { type: 'nation', nation: k }));
   if (E.applyAction(st, 0, { type: 'start' })) throw new Error('start failed');
   const M = E.mapOf(st);
   while (st.phase === 'capital') {
@@ -38,6 +38,7 @@ for (let g = 0; g < games; g++) {
     let a;
     if (st.chain === 'dev') a = dev.length ? { type: 'develop', t: pick(dev) } : { type: 'end' };
     else if (st.chain === 'atk') a = atk.length ? { type: 'attack', ...pick(atk) } : { type: 'end' };
+    else if (E.portOptions(st, s).length && Math.random() < 0.35) a = { type: 'port', t: pick(E.portOptions(st, s)) };
     else if (dev.length && Math.random() < 0.75) a = { type: 'develop', t: pick(dev) };
     else if (atk.length) a = { type: 'attack', ...pick(atk) };
     else if (mv.length && Math.random() < 0.2) a = { type: 'move', t: pick(mv) };
@@ -50,6 +51,6 @@ for (let g = 0; g < games; g++) {
     if (err) throw new Error(`${err} ${JSON.stringify(a)}`);
   }
   totalRounds += st.round;
-  console.log(`${type.padEnd(9)} 區域${String(M.n).padStart(3)} 海路${String(M.lanes.length).padStart(3)}  ${n1} vs ${n2}  ${st.phase === 'over' ? (st.winner < 0 ? '平局' : '勝者 ' + st.players[st.winner].nation + '（' + st.why + '）') : '未分勝負'}  回合 ${st.round}`);
+  console.log(`${type.padEnd(9)} 區域${String(M.n).padStart(3)} 海路${String(M.lanes.length).padStart(3)}  ${st.mapSize.padEnd(6)} ${np}人 ${nats.join(' vs ')}  ${st.phase === 'over' ? (st.winner < 0 ? '平局' : '勝者 ' + st.players[st.winner].nation + '（' + st.why + '）') : '未分勝負'}  回合 ${st.round}`);
 }
 console.log('平均回合', (totalRounds / games).toFixed(1), '另立首都次數', recaps);

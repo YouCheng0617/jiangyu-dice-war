@@ -144,7 +144,7 @@ function Entry({ name, setName, onCreate, onJoin, busy }) {
     <main className="entry">
       <section className="hero">
         <h2>畫下國界，擲出天下</h2>
-        <p>選一個國家、定下首都，向四周開墾空地。遇到對手就擲 d12：大成功直接拿地，大失敗則賠上自己的出兵地。攻陷對方首都兩次的一方獲勝。</p>
+        <p>選一個國家、定下首都，向四周開墾空地。遇到對手就擲 d12：大成功直接拿地，大失敗則賠上自己的出兵地。2–4 人同場，首都被攻陷兩次就滅國，最後存活的一方獲勝。</p>
         <ul className="nlist">
           {NATION_KEYS.map((k) => (
             <li key={k} data-n={k} style={{ '--pc': NATIONS[k].color }}>
@@ -178,7 +178,9 @@ function Lobby({ st, you, act, flash }) {
     try { await navigator.clipboard.writeText(link); flash('邀請連結已複製'); }
     catch { flash('請手動複製網址列的連結'); }
   };
-  const ready = st.players.length === 2 && st.players.every((p) => p.nation);
+  const sizeBad = !E.sizeOk(st.players.length, st.mapSize);
+  const ready = st.players.length >= E.MIN_PLAYERS && st.players.every((p) => p.nation) && !sizeBad;
+  const seatsShown = Math.min(E.MAX_PLAYERS, Math.max(2, st.players.length + 1));
   return (
     <main className="game">
       <section className="board">
@@ -189,7 +191,7 @@ function Lobby({ st, you, act, flash }) {
         <section className="card">
           <div className="lbl">房號</div>
           <div className="roomcode">{st.code}</div>
-          <p className="muted small">把房號或連結傳給對手，對方打開就會加入。</p>
+          <p className="muted small">把房號或連結傳給朋友，打開就會加入。2–4 人皆可開戰，4 人對戰固定使用大圖。</p>
           <div className="link"><code>{link}</code><button className="btn sm" onClick={copy}>複製</button></div>
         </section>
         <section className="card">
@@ -202,7 +204,7 @@ function Lobby({ st, you, act, flash }) {
           <div className="lbl" style={{ marginTop: 4 }}>大小</div>
           <div className="seg" role="group" aria-label="地圖大小">
             {Object.entries(E.MAP_SIZES).map(([k, v]) => (
-              <button key={k} className={st.mapSize === k ? 'on' : ''} disabled={!host} onClick={() => act({ type: 'mapSize', mapSize: k })}>{v}</button>
+              <button key={k} className={st.mapSize === k ? 'on' : ''} disabled={!host || !E.sizeOk(st.players.length, k)} onClick={() => act({ type: 'mapSize', mapSize: k })}>{v}</button>
             ))}
           </div>
           {host ? <button className="btn ghost sm wide" onClick={() => act({ type: 'reroll' })}>換一張地圖</button>
@@ -210,13 +212,13 @@ function Lobby({ st, you, act, flash }) {
         </section>
         <section className="card">
           <div className="lbl">參戰國</div>
-          {[0, 1].map((i) => {
+          {Array.from({ length: seatsShown }, (_, i) => i).map((i) => {
             const p = st.players[i];
             return (
               <div key={i} className="seat">
                 <div className="seathead">
                   <span className="dot" style={{ background: p?.nation ? NATIONS[p.nation].color : 'var(--line)' }} />
-                  <b>{p ? p.name : '等待對手加入…'}</b>
+                  <b>{p ? p.name : '等待玩家加入…'}</b>
                   {i === 0 && p && <span className="chip">房主</span>}
                   {i === you && <span className="chip you">你</span>}
                   {p && !p.online && <span className="chip off">離線</span>}
@@ -228,7 +230,7 @@ function Lobby({ st, you, act, flash }) {
                       return (
                         <button key={k} data-n={k} className={'nbtn' + (p.nation === k ? ' on' : '')} style={{ '--pc': NATIONS[k].color }} disabled={taken} onClick={() => act({ type: 'nation', nation: k })}>
                           <Logo k={k} />
-                          <b>{NATIONS[k].name}</b><small>{taken ? '對手已選' : NATIONS[k].skill}</small>
+                          <b>{NATIONS[k].name}</b><small>{taken ? '已被選走' : NATIONS[k].skill}</small>
                         </button>
                       );
                     })}
@@ -237,13 +239,13 @@ function Lobby({ st, you, act, flash }) {
                 {p?.nation && (
                   <p className="skill"><b>{NATIONS[p.nation].name}「{NATIONS[p.nation].skill}」</b>{NATIONS[p.nation].desc}</p>
                 )}
-                {p && i !== you && !p.nation && <p className="muted small">對手正在選國家…</p>}
+                {p && i !== you && !p.nation && <p className="muted small">正在選國家…</p>}
               </div>
             );
           })}
           {host ? (
             <button className="btn primary wide" disabled={!ready} onClick={() => act({ type: 'start' })}>
-              {st.players.length < 2 ? '等待對手加入' : ready ? '開戰' : '雙方都要選好國家'}
+              {st.players.length < E.MIN_PLAYERS ? '等待其他玩家加入' : sizeBad ? '4 人對戰必須用大圖' : ready ? `開戰（${st.players.length} 人）` : '每位玩家都要選好國家'}
             </button>
           ) : <p className="muted small center">等待房主按下開戰</p>}
         </section>
@@ -281,6 +283,7 @@ function Game({ st, you, act }) {
       move: E.moveOptions(st, you),
       clear: E.clearOptions(st, you),
       support: E.supportOptions(st, you),
+      port: E.portOptions(st, you),
       emperor: E.emperorOptions(st, you),
       recap: E.needsCapital(st, you),
     };
@@ -297,12 +300,13 @@ function Game({ st, you, act }) {
     if (mode === 'move') opts.move.forEach((t) => r.targets.add(t));
     if (mode === 'clear') opts.clear.forEach((t) => r.targets.add(t));
     if (mode === 'support') for (const t of opts.support.keys()) r.targets.add(t);
+    if (mode === 'port') opts.port.forEach((t) => r.targets.add(t));
     if (mode === 'emperor') opts.emperor.forEach((t) => r.targets.add(t));
     return r;
   }, [st, myTurn, mode, src, opts]);
 
   // 進攻時要用的出兵地：自己選的，否則自動挑最好的
-  const atkSrcFor = (t) => (src >= 0 && map.adj[src].includes(t) ? src : E.bestSrc(st, you, t));
+  const atkSrcFor = (t) => (src >= 0 && (opts?.atk ?? []).some((a) => a.src === src && a.t === t) ? src : E.bestSrc(st, you, t));
   const info = hover >= 0 ? hover : focus;
   const infoOdds = mode === 'atk' && sel.targets.has(info) ? (() => { const s = atkSrcFor(info); return s >= 0 ? E.odds(st, you, s, info) : null; })() : null;
 
@@ -329,6 +333,7 @@ function Game({ st, you, act }) {
     else if (mode === 'clear') doIt(t, pointerType, () => act({ type: 'clear', t }));
     else if (mode === 'support') doIt(t, pointerType, () => act({ type: 'support', src: opts.support.get(t)[0], t }));
     else if (mode === 'emperor') doIt(t, pointerType, () => act({ type: 'emperor', t }));
+    else if (mode === 'port') doIt(t, pointerType, () => act({ type: 'port', t }));
   };
 
   const pickMode = (m) => { setMode(mode === m ? (st.chain || null) : m); setSrc(-1); setConfirmT(-1); };
@@ -340,13 +345,14 @@ function Game({ st, you, act }) {
   const curN = E.natOf(st, st.cur);
 
   let hint = '';
-  if (st.phase === 'capital') hint = myTurn ? '點一塊亮起的土地當首都（不能貼著對手首都）。' : `等待 ${curP.name}（${curN.name}）選首都…`;
+  if (st.phase === 'capital') hint = myTurn ? '點一塊亮起的土地當首都（不能貼著其他首都）。' : `等待 ${curP.name}（${curN.name}）選首都…`;
   else if (st.phase === 'play') {
     if (!myTurn) hint = E.needsCapital(st, st.cur) ? `${curN.name} 首都失守，正在另立首都…` : `${curP.name}（${curN.name}）正在思考…`;
     else if (opts?.recap) hint = '首都失守！點一塊自己的領土當新首都（不耗行動）。再失守一次就滅國。';
     else if (st.chain === 'dev') hint = '日不落：第一回合可再開墾一塊地。';
     else if (st.chain === 'atk') hint = '閃電戰：可以再進攻一次，或結束回合。';
-    else if (mode === 'dev') hint = '點亮起的空地。陸路相連必定成功；只隔海相連要擲 d6。';
+    else if (mode === 'dev') hint = '點亮起的空地。陸路相連必定成功；隔海相連需要從港口出海，並擲 d6。';
+    else if (mode === 'port') hint = `港口：花 ${E.PORT_COST} 礦，點一塊沿海、沒有標記的自有領土蓋港口（耗用本回合行動）。有港口的領土才能跨海出兵或開墾。`;
     else if (mode === 'atk') hint = src >= 0 ? '點目標進攻；再點一次出兵地可取消選擇。' : '點敵方領土進攻（自動挑勝率最高的出兵地），或先點虛線框的自有領土指定出兵地。';
     else if (mode === 'move') hint = '首都只能遷到相鄰、沒有標記的自有領土（耗用本回合行動）。';
     else if (mode === 'emperor') hint = '天皇：免費遷到任意自有領土。目的地原有標記清空，但舊首都的標記會跟著帶過去。';
@@ -372,9 +378,9 @@ function Game({ st, you, act }) {
               <div className="lbl">{st.winner < 0 ? '平局' : st.winner === you ? '勝利' : '敗北'}</div>
               {st.why === 'time' ? (
                 <>
-                  <h2>{st.winner < 0 ? '雙方平手' : `${E.natOf(st, st.winner).name} 領土最多`}</h2>
+                  <h2>{st.winner < 0 ? '平手' : `${E.natOf(st, st.winner).name} 領土最多`}</h2>
                   <p>第 {E.roundCap(st)} 回合時間到。{st.winner < 0
-                    ? `雙方各有 ${E.cnt(st, 0)} 塊領土。`
+                    ? `領土最多的國家同為 ${Math.max(...st.players.map((_, i) => E.cnt(st, i)))} 塊。`
                     : `${st.players[st.winner].name} 以 ${E.cnt(st, st.winner)} 塊領土獲勝。`}</p>
                 </>
               ) : (
@@ -397,6 +403,7 @@ function Game({ st, you, act }) {
           <section className="actions" aria-label="行動">
             <ActBtn k="dev" label="開墾" n={opts.dev.size} mode={mode} pick={pickMode} off={st.chain === 'atk'} />
             <ActBtn k="atk" label="佔領" n={opts.atk.length ? new Set(opts.atk.map((a) => a.t)).size : 0} mode={mode} pick={pickMode} off={st.chain === 'dev'} />
+            <ActBtn k="port" label={`蓋港口 ${E.PORT_COST}礦`}n={opts.port.length} mode={mode} pick={pickMode} off={!!st.chain} />
             <ActBtn k="support" label="支援" n={opts.support.size} mode={mode} pick={pickMode} off={!!st.chain} />
             <ActBtn k="move" label="遷都" n={opts.move.length} mode={mode} pick={pickMode} off={!!st.chain} />
             {me?.nation === 'JP' && <ActBtn k="emperor" label="天皇遷都" n={opts.emperor.length} mode={mode} pick={pickMode} off={false} free />}
@@ -442,6 +449,7 @@ function TurnCard({ st, you, myTurn }) {
         {myTurn && <em className="yourturn">▶ 輪到你</em>}
       </div>
       <p className="skill"><b>「{n.skill}」</b>{n.desc}</p>
+      {st.phase === 'play' && <p className="ready">礦庫 {me.ore || 0}・每回合 +{E.income(st, you)}（港口 {E.PORT_COST} 礦）</p>}
       {ready && <p className={'ready' + (ready === '技能可用' ? ' ok' : '')}>{ready}</p>}
       {st.phase === 'play' && me.first && me.nation === 'UK' && st.cur === you && <p className="ready ok">第一回合：可開墾兩塊地</p>}
     </section>
@@ -467,7 +475,9 @@ function InfoCard({ st, you, map, t, odds, mode, sel, opts, confirm }) {
       <dl className="facts">
         <dt>歸屬</dt><dd>{owner ? `${n.name}（${owner.name}）` : '無主之地'}</dd>
         <dt>面積</dt><dd>{T.size} 格</dd>
+        <dt>礦產</dt><dd>每回合 {T.ore || 0} 礦{T.mtn ? '（山脈）' : ''}</dd>
         <dt>鄰接</dt><dd>陸路 {map.landAdj[t].size}・海路 {map.seaAdj[t].size}</dd>
+        {x.port && <><dt>設施</dt><dd>港口（可跨海出兵或開墾）</dd></>}
         {owner && <><dt>佔領標記</dt><dd className={x.m ? 'warn' : ''}>{x.m} / {E.need(st, t)}{x.m ? `（${E.RECOVER} 回合無新標記會 −1）` : ''}</dd></>}
         {x.sc >= st.round && <><dt>焦土</dt><dd className="warn">到第 {x.sc} 回合為止無法出兵</dd></>}
         {cd > 0 && <><dt>冷卻</dt><dd className="warn">你在第 {cd} 回合結束前不能再打這裡</dd></>}
@@ -522,7 +532,7 @@ function Roster({ st, you }) {
               <span className="num">{c}<small>/{total}</small></span>
             </div>
             <div className="bar"><i style={{ width: (c / total) * 100 + '%' }} /></div>
-            {p.alive && p.cap >= 0 && <div className="small muted">首都 {M.T[p.cap].name}・標記 {capM}/{E.need(st, p.cap)}・命 {E.CAP_LIVES - p.capLost}/{E.CAP_LIVES}</div>}
+            {p.alive && p.cap >= 0 && <div className="small muted">首都 {M.T[p.cap].name}・標記 {capM}/{E.need(st, p.cap)}・命 {E.CAP_LIVES - p.capLost}/{E.CAP_LIVES}・礦 {p.ore || 0}</div>}
             {p.alive && p.cap < 0 && <div className="small warn-t">首都失守，等待另立首都・命 {E.CAP_LIVES - p.capLost}/{E.CAP_LIVES}</div>}
           </div>
         );
@@ -554,8 +564,10 @@ function Rules() {
     <details className="card rules">
       <summary>規則與判定表</summary>
       <ul>
-        <li>每回合只能做一件事：<b>開墾</b>、<b>佔領</b>或<b>遷都</b>。</li>
-        <li><b>開墾</b>：與自己可用領土陸路相連的空地必定成功；只隔海相連時擲 d6，出 1 或 6 失敗；開墾山脈也要擲 d6，與跨海疊加。</li>
+        <li>每回合只能做一件事：<b>開墾</b>、<b>佔領</b>、<b>蓋港口</b>、<b>支援</b>或<b>遷都</b>。</li>
+        <li><b>礦</b>：每塊領土每回合產礦，一般領土 0–1、山脈 2–3。輪到你時自動把所有領土的礦收進礦庫。</li>
+        <li><b>港口</b>：花 {E.PORT_COST} 礦，在沿海、沒有標記的自有領土上蓋港口（耗用一回合）。<b>沒有港口的領土不能跨海出兵或開墾</b>；港口隨領土失守而消失。</li>
+        <li><b>開墾</b>：與自己可用領土陸路相連的空地必定成功；從港口隔海相連時擲 d6，出 1 或 6 失敗；開墾山脈也要擲 d6，與跨海疊加。</li>
         <li><b>佔領</b>擲 d12：擲 1 為大失敗、擲 12 為大成功（各 8%）；2–11 加修正值 ≥ 7 為成功，否則失敗。</li>
         <li>修正值：國力差（敵方領土數 − 我方領土數）÷ 3，上限 ±2，打大國比較容易；跨海 −1；再加國家技能。總和限 ±4。</li>
         <li>山脈：約 15% 的領土。進攻山脈 −1，從山脈出兵 −1；開墾山脈要擲 d6（與跨海疊加，最多 3 次判定）。</li>
