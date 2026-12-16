@@ -26,7 +26,7 @@ html[data-theme="xuan"] {
   --hero-art: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 220' preserveAspectRatio='none'><defs><linearGradient id='f' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='%25231f1d1a' stop-opacity='1'/><stop offset='.75' stop-color='%25231f1d1a' stop-opacity='.55'/><stop offset='1' stop-color='%25231f1d1a' stop-opacity='0'/></linearGradient><filter id='b'><feGaussianBlur stdDeviation='1.4'/></filter></defs><g filter='url(%23b)' fill='url(%23f)'><path opacity='0.16' d='M0 150 L60 112 L110 136 L190 72 L260 126 L330 92 L420 140 L500 86 L580 130 L660 96 L740 135 L800 120 L800 220 L0 220Z'/><path opacity='0.24' d='M0 186 L80 152 L150 176 L240 122 L320 170 L410 142 L500 182 L600 132 L700 172 L800 152 L800 220 L0 220Z'/><path opacity='0.38' d='M0 212 L120 188 L220 206 L330 172 L450 209 L560 182 L680 207 L800 192 L800 220 L0 220Z'/></g></svg>");
   --deco: #1f1d1a; --deco-red: #b8322a;
   --card-radius: 4px;
-  --n-JP: #e4709a; --n-UK: #9a5bc4; --n-US: #e0881f; --n-IT: #3d9a62; --n-FR: #2a62b8; --n-DE: #2f7d86; --n-SU: #9c1f1a;
+  --n-JP: #e4709a; --n-UK: #9a5bc4; --n-US: #e0881f; --n-IT: #3d9a62; --n-FR: #2a62b8; --n-DE: #2f7d86; --n-SU: #9c1f1a; --n-KR: #e0b43a; --n-TW: #3aa8c8;
 }
 
 /* ── 墨夜 ── */
@@ -46,7 +46,7 @@ html[data-theme="modai"] {
   --hero-art: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 220' preserveAspectRatio='none'><defs><linearGradient id='f' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='%2523ece6d6' stop-opacity='1'/><stop offset='.75' stop-color='%2523ece6d6' stop-opacity='.55'/><stop offset='1' stop-color='%2523ece6d6' stop-opacity='0'/></linearGradient><filter id='b'><feGaussianBlur stdDeviation='1.4'/></filter></defs><g filter='url(%23b)' fill='url(%23f)'><path opacity='0.1' d='M0 150 L60 112 L110 136 L190 72 L260 126 L330 92 L420 140 L500 86 L580 130 L660 96 L740 135 L800 120 L800 220 L0 220Z'/><path opacity='0.16' d='M0 186 L80 152 L150 176 L240 122 L320 170 L410 142 L500 182 L600 132 L700 172 L800 152 L800 220 L0 220Z'/><path opacity='0.26' d='M0 212 L120 188 L220 206 L330 172 L450 209 L560 182 L680 207 L800 192 L800 220 L0 220Z'/></g></svg>");
   --deco: #ece6d6; --deco-red: #c93a28;
   --card-radius: 4px;
-  --n-JP: #f08aa8; --n-UK: #9b78e0; --n-US: #f0a030; --n-IT: #54b878; --n-FR: #4a8de0; --n-DE: #45b0ae; --n-SU: #8c2220;
+  --n-JP: #f08aa8; --n-UK: #9b78e0; --n-US: #f0a030; --n-IT: #54b878; --n-FR: #4a8de0; --n-DE: #45b0ae; --n-SU: #8c2220; --n-KR: #e6c048; --n-TW: #4cb8d8;
 }
 
 /* ── 青山 ── */
@@ -70,7 +70,7 @@ html[data-theme="qingshan"] {
   --hero-art: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 220' preserveAspectRatio='none'><defs><linearGradient id='f' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='%252317262a' stop-opacity='1'/><stop offset='.75' stop-color='%252317262a' stop-opacity='.55'/><stop offset='1' stop-color='%252317262a' stop-opacity='0'/></linearGradient><filter id='b'><feGaussianBlur stdDeviation='2.2'/></filter></defs><g filter='url(%23b)' fill='url(%23f)'><path opacity='0.18' d='M0 150 L60 112 L110 136 L190 72 L260 126 L330 92 L420 140 L500 86 L580 130 L660 96 L740 135 L800 120 L800 220 L0 220Z'/><path opacity='0.28' d='M0 186 L80 152 L150 176 L240 122 L320 170 L410 142 L500 182 L600 132 L700 172 L800 152 L800 220 L0 220Z'/><path opacity='0.42' d='M0 212 L120 188 L220 206 L330 172 L450 209 L560 182 L680 207 L800 192 L800 220 L0 220Z'/></g></svg>");
   --deco: #17262a; --deco-red: #b8453d;
   --card-radius: 6px;
-  --n-JP: #e4709a; --n-UK: #9a5bc4; --n-US: #e0881f; --n-IT: #3d9a62; --n-FR: #2a62b8; --n-DE: #2f7d86; --n-SU: #9c1f1a;
+  --n-JP: #e4709a; --n-UK: #9a5bc4; --n-US: #e0881f; --n-IT: #3d9a62; --n-FR: #2a62b8; --n-DE: #2f7d86; --n-SU: #9c1f1a; --n-KR: #e0b43a; --n-TW: #3aa8c8;
 }
 
 /* ── 朱印 ── */
@@ -94,7 +94,7 @@ html[data-theme="zhuyin"] {
   --bg-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .35  0 0 0 0 .28  0 0 0 0 .2  0 0 0 .06 0'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>"), radial-gradient(500px 260px at 0 0, rgba(14,13,12,.08), transparent 70%);
   --hero-art: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 220' preserveAspectRatio='none'><defs><linearGradient id='f' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='%25230e0d0c' stop-opacity='1'/><stop offset='.75' stop-color='%25230e0d0c' stop-opacity='.55'/><stop offset='1' stop-color='%25230e0d0c' stop-opacity='0'/></linearGradient><filter id='b'><feGaussianBlur stdDeviation='0.6'/></filter></defs><g filter='url(%23b)' fill='url(%23f)'><path opacity='0.22' d='M0 150 L60 112 L110 136 L190 72 L260 126 L330 92 L420 140 L500 86 L580 130 L660 96 L740 135 L800 120 L800 220 L0 220Z'/><path opacity='0.34' d='M0 186 L80 152 L150 176 L240 122 L320 170 L410 142 L500 182 L600 132 L700 172 L800 152 L800 220 L0 220Z'/><path opacity='0.6' d='M0 212 L120 188 L220 206 L330 172 L450 209 L560 182 L680 207 L800 192 L800 220 L0 220Z'/></g></svg>");
   --card-radius: 2px;
-  --n-JP: #e4709a; --n-UK: #9a5bc4; --n-US: #e0881f; --n-IT: #3d9a62; --n-FR: #2a62b8; --n-DE: #2f7d86; --n-SU: #9c1f1a;
+  --n-JP: #e4709a; --n-UK: #9a5bc4; --n-US: #e0881f; --n-IT: #3d9a62; --n-FR: #2a62b8; --n-DE: #2f7d86; --n-SU: #9c1f1a; --n-KR: #e0b43a; --n-TW: #3aa8c8;
 }
 
 /* ── 各主題共同的水墨裝飾（classic 沒有） ── */

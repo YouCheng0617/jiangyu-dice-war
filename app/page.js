@@ -276,7 +276,9 @@ function Game({ st, you, act }) {
   const [src, setSrc] = useState(-1);
   const [focus, setFocus] = useState(-1);
   const [hover, setHover] = useState(-1);
-  const [confirmT, setConfirmT] = useState(-1);
+  // 手機：先點選目標，按下方的確認按鈕才執行，避免誤觸（電腦版點一下即執行）
+  const [pend, setPend] = useState(null); // { t, label, fn }
+  useEffect(() => { setPend(null); }, [st.ver, mode]);
   const myTurn = (st.phase === 'play' || st.phase === 'capital') && st.cur === you;
   // 分頁在背景時，標題也會提示輪到你了
   useEffect(() => {
@@ -286,7 +288,7 @@ function Game({ st, you, act }) {
   }, [myTurn]);
 
   useEffect(() => {
-    setMode(st.chain || null); setSrc(-1); setConfirmT(-1);
+    setMode(st.chain || null); setSrc(-1); setPend(null);
   }, [st.ver, st.chain]);
 
   const opts = useMemo(() => {
@@ -298,6 +300,7 @@ function Game({ st, you, act }) {
       clear: E.clearOptions(st, you),
       support: E.supportOptions(st, you),
       port: E.portOptions(st, you),
+      airport: E.airportOptions(st, you),
       emperor: E.emperorOptions(st, you),
       recap: E.needsCapital(st, you),
     };
@@ -315,6 +318,7 @@ function Game({ st, you, act }) {
     if (mode === 'clear') opts.clear.forEach((t) => r.targets.add(t));
     if (mode === 'support') for (const t of opts.support.keys()) r.targets.add(t);
     if (mode === 'port') opts.port.forEach((t) => r.targets.add(t));
+    if (mode === 'airport') opts.airport.forEach((t) => r.targets.add(t));
     if (mode === 'emperor') opts.emperor.forEach((t) => r.targets.add(t));
     return r;
   }, [st, myTurn, mode, src, opts]);
@@ -324,36 +328,44 @@ function Game({ st, you, act }) {
   const info = hover >= 0 ? hover : focus;
   const infoOdds = mode === 'atk' && sel.targets.has(info) ? (() => { const s = atkSrcFor(info); return s >= 0 ? E.odds(st, you, s, info) : null; })() : null;
 
-  const doIt = (t, pointerType, fn) => {
-    if (pointerType !== 'mouse' && confirmT !== t) { setConfirmT(t); return; }
-    setConfirmT(-1); fn();
+  const doIt = (t, pointerType, fn, label) => {
+    if (pointerType === 'mouse') { setPend(null); fn(); return; }
+    setPend({ t, label, fn });
   };
   const onTap = (t, pointerType) => {
     setFocus(t);
-    if (t < 0 || !myTurn) { setConfirmT(-1); return; }
+    if (t < 0 || !myTurn) { setPend(null); return; }
     if (st.phase === 'capital') {
-      if (sel.targets.has(t)) doIt(t, pointerType, () => act({ type: 'capital', t }));
+      if (sel.targets.has(t)) doIt(t, pointerType, () => act({ type: 'capital', t }), `定都於 ${map.T[t].name}`);
       return;
     }
     if (opts?.recap) {
-      if (sel.targets.has(t)) doIt(t, pointerType, () => act({ type: 'recap', t }));
+      if (sel.targets.has(t)) doIt(t, pointerType, () => act({ type: 'recap', t }), `另立首都於 ${map.T[t].name}`);
       return;
     }
-    if (mode === 'atk' && sel.srcs.has(t) && !sel.targets.has(t)) { setSrc(src === t ? -1 : t); setConfirmT(-1); return; }
-    if (!sel.targets.has(t)) { setConfirmT(-1); return; }
-    if (mode === 'dev') doIt(t, pointerType, () => act({ type: 'develop', t }));
-    else if (mode === 'atk') doIt(t, pointerType, () => act({ type: 'attack', src: atkSrcFor(t), t }));
-    else if (mode === 'move') doIt(t, pointerType, () => act({ type: 'move', t }));
-    else if (mode === 'clear') doIt(t, pointerType, () => act({ type: 'clear', t }));
-    else if (mode === 'support') doIt(t, pointerType, () => act({ type: 'support', src: opts.support.get(t)[0], t }));
-    else if (mode === 'emperor') doIt(t, pointerType, () => act({ type: 'emperor', t }));
-    else if (mode === 'port') doIt(t, pointerType, () => act({ type: 'port', t }));
+    if (mode === 'atk' && sel.srcs.has(t) && !sel.targets.has(t)) { setSrc(src === t ? -1 : t); setPend(null); return; }
+    if (!sel.targets.has(t)) { setPend(null); return; }
+    if (mode === 'dev') doIt(t, pointerType, () => act({ type: 'develop', t }), `開墾 ${map.T[t].name}`);
+    else if (mode === 'atk') { const s0 = atkSrcFor(t); doIt(t, pointerType, () => act({ type: 'attack', src: s0, t }), `進攻 ${map.T[t].name}${s0 >= 0 ? `（從 ${map.T[s0].name} 出兵）` : ''}`); }
+    else if (mode === 'move') doIt(t, pointerType, () => act({ type: 'move', t }), `遷都到 ${map.T[t].name}`);
+    else if (mode === 'clear') doIt(t, pointerType, () => act({ type: 'clear', t }), `清除 ${map.T[t].name} 的標記`);
+    else if (mode === 'support') doIt(t, pointerType, () => act({ type: 'support', src: opts.support.get(t)[0], t }), `支援 ${map.T[t].name}`);
+    else if (mode === 'emperor') doIt(t, pointerType, () => act({ type: 'emperor', t }), `天皇遷都到 ${map.T[t].name}`);
+    else if (mode === 'port') doIt(t, pointerType, () => act({ type: 'port', t }), `蓋港口於 ${map.T[t].name}`);
+    else if (mode === 'airport') doIt(t, pointerType, () => act({ type: 'airport', t }), `蓋機場於 ${map.T[t].name}`);
   };
 
-  const pickMode = (m) => { setMode(mode === m ? (st.chain || null) : m); setSrc(-1); setConfirmT(-1); };
+  const pickMode = (m) => { setMode(mode === m ? (st.chain || null) : m); setSrc(-1); setPend(null); };
   const line = mode === 'atk' && sel.targets.has(info) ? [atkSrcFor(info), info] : null;
   const ui = { targets: sel.targets, srcs: sel.srcs, src, focus, hover, line };
 
+  const showActions = st.phase === 'play' && myTurn && opts && !opts.recap;
+  const pendBar = pend && (
+    <div className="pendbar" role="group" aria-label="確認行動">
+      <button className="btn primary" onClick={() => { const f = pend.fn; setPend(null); f(); }}>確認：{pend.label}</button>
+      <button className="btn ghost sm" onClick={() => setPend(null)}>取消</button>
+    </div>
+  );
   const me = st.players[you];
   const curP = st.players[st.cur];
   const curN = E.natOf(st, st.cur);
@@ -366,7 +378,8 @@ function Game({ st, you, act }) {
     else if (st.chain === 'dev') hint = '日不落：第一回合可再開墾一塊地。';
     else if (st.chain === 'atk') hint = '閃電戰：可以再進攻一次，或結束回合。';
     else if (mode === 'dev') hint = '點亮起的空地。陸路相連必定成功；隔海相連需要從港口出海，並擲 d6。';
-    else if (mode === 'port') hint = `港口：花 ${E.PORT_COST} 礦，點一塊沿海、沒有標記的自有領土蓋港口（耗用本回合行動）。有港口的領土才能跨海出兵或開墾。`;
+    else if (mode === 'port') hint = `港口：花 ${E.portCost(st, you)} 礦，點一塊沿海、沒有標記的自有領土蓋港口（耗用本回合行動）。已有的港口越多，下一座越貴。`;
+    else if (mode === 'airport') hint = `機場：花 ${E.airportCost(st, you)} 礦，點一塊沒有標記的自有領土蓋機場（耗用本回合行動，內陸也可以）。兩座機場之間可以空運出兵。`;
     else if (mode === 'atk') hint = src >= 0 ? '點目標進攻；再點一次出兵地可取消選擇。' : '點敵方領土進攻（自動挑勝率最高的出兵地），或先點虛線框的自有領土指定出兵地。';
     else if (mode === 'move') hint = '首都只能遷到相鄰、沒有標記的自有領土（耗用本回合行動）。';
     else if (mode === 'emperor') hint = '天皇：免費遷到任意自有領土。目的地原有標記清空，但舊首都的標記會跟著帶過去。';
@@ -374,7 +387,6 @@ function Game({ st, you, act }) {
     else if (mode === 'support') hint = '支援：點一塊有標記的自有領土，從相鄰的自有領土出兵。擲 d6，1–3 成功消除 1 層標記，4–6 無事發生。';
     else hint = '這回合選一件事做：開墾、佔領或遷都。';
   }
-  const touchConfirm = confirmT >= 0 && confirmT === focus;
 
   return (
     <main className="game">
@@ -391,10 +403,10 @@ function Game({ st, you, act }) {
               <div className="lbl">{st.winner < 0 ? '平局' : st.winner === you ? '勝利' : '敗北'}</div>
               {st.why === 'time' ? (
                 <>
-                  <h2>{st.winner < 0 ? '平手' : `${E.natOf(st, st.winner).name} 領土最多`}</h2>
+                  <h2>{st.winner < 0 ? '平手' : `${E.natOf(st, st.winner).name} 國力最高`}</h2>
                   <p>第 {E.roundCap(st)} 回合時間到。{st.winner < 0
-                    ? `領土最多的國家同為 ${Math.max(...st.players.map((_, i) => E.cnt(st, i)))} 塊。`
-                    : `${st.players[st.winner].name} 以 ${E.cnt(st, st.winner)} 塊領土獲勝。`}</p>
+                    ? `雙方國力同為 ${Math.max(...st.players.map((_, i) => E.power(st, i)))} 分。`
+                    : `${st.players[st.winner].name} 以 ${E.power(st, st.winner)} 分國力獲勝（${E.cnt(st, st.winner)} 塊領土）。`}</p>
                 </>
               ) : (
                 <>
@@ -411,12 +423,15 @@ function Game({ st, you, act }) {
 
       <aside className="side">
         <TurnCard st={st} you={you} myTurn={myTurn} />
+        {!showActions && pendBar}
 
-        {st.phase === 'play' && myTurn && opts && !opts.recap && (
+        {showActions && (
           <section className="actions" aria-label="行動">
+            {pendBar}
             <ActBtn k="dev" label="開墾" n={opts.dev.size} mode={mode} pick={pickMode} off={st.chain === 'atk'} />
             <ActBtn k="atk" label="佔領" n={opts.atk.length ? new Set(opts.atk.map((a) => a.t)).size : 0} mode={mode} pick={pickMode} off={st.chain === 'dev'} />
-            <ActBtn k="port" label="蓋港口" cost={`×${E.PORT_COST}礦`} n={opts.port.length} mode={mode} pick={pickMode} off={!!st.chain} />
+            <ActBtn k="port" label="蓋港口" cost={`×${E.portCost(st, you)}礦`} n={opts.port.length} mode={mode} pick={pickMode} off={!!st.chain} />
+            <ActBtn k="airport" label="蓋機場" cost={`×${E.airportCost(st, you)}礦`} n={opts.airport.length} mode={mode} pick={pickMode} off={!!st.chain} />
             <ActBtn k="support" label="支援" n={opts.support.size} mode={mode} pick={pickMode} off={!!st.chain} />
             <ActBtn k="move" label="遷都" n={opts.move.length} mode={mode} pick={pickMode} off={!!st.chain} />
             {me?.nation === 'JP' && <ActBtn k="emperor" label="天皇遷都" n={opts.emperor.length} mode={mode} pick={pickMode} off={false} free />}
@@ -426,7 +441,7 @@ function Game({ st, you, act }) {
         )}
         {hint && <p className={'hint' + (myTurn ? ' mine' : '')}>{hint}</p>}
 
-        <InfoCard st={st} you={you} map={map} t={info} odds={infoOdds} mode={mode} sel={sel} opts={opts} confirm={touchConfirm} />
+        <InfoCard st={st} you={you} map={map} t={info} odds={infoOdds} mode={mode} sel={sel} opts={opts} />
         <Roster st={st} you={you} />
         <Log st={st} />
         <Rules />
@@ -462,14 +477,14 @@ function TurnCard({ st, you, myTurn }) {
         {myTurn && <em className="yourturn">▶ 輪到你</em>}
       </div>
       <p className="skill"><b>「{n.skill}」</b>{n.desc}</p>
-      {st.phase === 'play' && <p className="ready">礦庫 {me.ore || 0}・每回合 +{E.income(st, you)}（港口 {E.PORT_COST} 礦）</p>}
+      {st.phase === 'play' && <p className="ready">礦庫 {me.ore || 0}/{E.ORE_CAP}・每回合 +{E.income(st, you)}・下一座港口 {E.portCost(st, you)} 礦</p>}
       {ready && <p className={'ready' + (ready === '技能可用' ? ' ok' : '')}>{ready}</p>}
       {st.phase === 'play' && me.first && me.nation === 'UK' && st.cur === you && <p className="ready ok">第一回合：可開墾兩塊地</p>}
     </section>
   );
 }
 
-function InfoCard({ st, you, map, t, odds, mode, sel, opts, confirm }) {
+function InfoCard({ st, you, map, t, odds, mode, sel, opts }) {
   if (t < 0) return <section className="card info"><p className="muted small">點地圖上的區域可查看詳情。手機上點亮起的區域兩次即可確認行動。</p></section>;
   const T = map.T[t], x = st.t[t];
   const owner = x.o >= 0 ? st.players[x.o] : null;
@@ -491,6 +506,7 @@ function InfoCard({ st, you, map, t, odds, mode, sel, opts, confirm }) {
         <dt>礦產</dt><dd>每回合 {(T.ore || 0) + (cap ? E.CAP_ORE : 0)} 礦{T.mtn ? '（山脈）' : ''}{cap ? `（含首都 +${E.CAP_ORE}）` : ''}</dd>
         <dt>鄰接</dt><dd>陸路 {map.landAdj[t].size}・海路 {map.seaAdj[t].size}</dd>
         {x.port && <><dt>設施</dt><dd>港口（可跨海出兵或開墾）</dd></>}
+        {x.airport && <><dt>設施</dt><dd>機場（可與其他機場空運）</dd></>}
         {owner && <><dt>佔領標記</dt><dd className={x.m ? 'warn' : ''}>{x.m} / {E.need(st, t)}{x.m ? `（${E.RECOVER} 回合無新標記會 −1）` : ''}</dd></>}
         {x.sc >= st.round && <><dt>焦土</dt><dd className="warn">到第 {x.sc} 回合為止無法出兵</dd></>}
         {cd > 0 && <><dt>冷卻</dt><dd className="warn">你在第 {cd} 回合結束前不能再打這裡</dd></>}
@@ -498,10 +514,9 @@ function InfoCard({ st, you, map, t, odds, mode, sel, opts, confirm }) {
       {dev && (
         <p className="devnote">{dev.dice
           ? `${[dev.sea && '跨海', dev.mtn && '山脈'].filter(Boolean).join('・')}：擲 d6 ×${dev.dice}，出 1 或 6 失敗（成功率 ${Math.round((2 / 3) ** dev.dice * 100)}%）。`
-          : '陸路相連：開墾必定成功。'}</p>
+          : (dev.air ? '空運開墾：擲 1 顆骰，出 1 失敗。' : '陸路相連：開墾必定成功。')}</p>
       )}
       {odds && <OddsView o={odds} map={map} />}
-      {confirm && sel.targets.has(t) && <p className="confirm">再點一次確認</p>}
     </section>
   );
 }
@@ -519,7 +534,7 @@ function OddsView({ o, map }) {
         ))}
       </div>
       {o.notes.length > 0 && <div className="notes">{o.notes.map(([k, v]) => <span key={k}>{k} {sign(v)}</span>)}</div>}
-      {o.tCap && <div className="notes"><span>目標是首都：需 3 層標記，沒有大成功，失敗無冷卻</span></div>}
+      {o.tCap && <div className="notes"><span>目標是首都：需 {o.need} 層標記，沒有大成功，失敗無冷卻</span></div>}
       {o.sCap && <div className="notes"><span>從首都出兵：不會大失敗</span></div>}
     </div>
   );
@@ -577,12 +592,14 @@ function Rules() {
     <details className="card rules">
       <summary>規則與判定表</summary>
       <ul>
-        <li>每回合只能做一件事：<b>開墾</b>、<b>佔領</b>、<b>蓋港口</b>、<b>支援</b>或<b>遷都</b>。</li>
-        <li><b>礦</b>：每塊領土每回合產礦，一般領土 0–1、山脈 2–3，首都另外 +{E.CAP_ORE}。輪到你時自動把所有領土的礦收進礦庫。</li>
-        <li><b>港口</b>：花 {E.PORT_COST} 礦，在沿海、沒有標記的自有領土上蓋港口（耗用一回合）。<b>沒有港口的領土不能跨海出兵或開墾</b>；港口隨領土失守而消失，但以<b>大成功</b>拿下時港口會完整保留給攻方。</li>
+        <li>每回合只能做一件事：<b>開墾</b>、<b>佔領</b>、<b>蓋港口</b>、<b>蓋機場</b>、<b>支援</b>或<b>遷都</b>。</li>
+        <li><b>礦</b>：每塊領土每回合產礦，一般領土 0–1、山脈 2–3，首都另外 +{E.CAP_ORE}。輪到你時自動收進礦庫，礦庫上限 {E.ORE_CAP}。</li>
+        <li><b>港口</b>：在沿海、沒有標記的自有領土上蓋港口（耗用一回合）。第一座 {E.PORT_COST} 礦，之後每多一座加 {E.PORT_STEP} 礦。<b>沒有港口的領土不能跨海出兵或開墾</b>；港口隨領土失守而消失，但以<b>大成功</b>拿下時港口會完整保留給攻方。</li>
+        <li><b>機場</b>：花 {E.AIRPORT_COST} 礦（美國 {E.US_AIRPORT_COST} 礦），在沒有標記的自有領土上蓋機場（內陸也可以）。<b>兩座機場之間可以空運進攻</b>，視同跨海（進攻 −1）。</li>
         <li><b>開墾</b>：與自己可用領土陸路相連的空地必定成功；從港口隔海相連時擲 d6，出 1 或 6 失敗；開墾山脈也要擲 d6，與跨海疊加。</li>
         <li><b>佔領</b>擲 d12：擲 1 為大失敗、擲 12 為大成功（各 8%）；2–11 加修正值 ≥ 7 為成功，否則失敗。</li>
-        <li>修正值：國力差（敵方領土數 − 我方領土數）÷ 3，上限 ±2，打大國比較容易；跨海 −1；再加國家技能。總和限 ±4。</li>
+        <li>回合上限到時，國力高者獲勝；同分平局。國力 = 領土數 + 0.5 × 港口與機場。</li>
+        <li>修正值：國力差（敵方國力 − 我方國力）÷ 3，上限 ±1，打大國比較容易；跨海 −1；再加國家技能。總和限 ±4。</li>
         <li>山脈：約 15% 的領土。進攻山脈 −1，從山脈出兵 −1；開墾山脈要擲 d6（與跨海疊加，最多 3 次判定）。</li>
         <li><b>成功</b>：目標 +1 層標記。<b>大成功</b>：+2 層。一般領土 2 層即被拿下。</li>
         <li><b>失敗</b>：下一回合不能再打同一塊地。<b>大失敗</b>：同樣冷卻，而且自己的出兵地被加 1 層標記。</li>

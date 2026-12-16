@@ -30,7 +30,7 @@
   --bg-image: radial-gradient(1200px 600px at 20% -10%, #22303a 0%, transparent 60%);
   --card-radius: 8px;
   /* 國家色：預設值；各主題可覆寫 --n-XX */
-  --n-JP: #e06b86; --n-UK: #9a6ee0; --n-US: #e8962f; --n-IT: #4aa866; --n-FR: #3c8ce0; --n-DE: #8d9aa6; --n-SU: #d2463c;
+  --n-JP: #e06b86; --n-UK: #9a6ee0; --n-US: #e8962f; --n-IT: #4aa866; --n-FR: #3c8ce0; --n-DE: #8d9aa6; --n-SU: #d2463c; --n-KR: #d4a72c; --n-TW: #1a8fb0;
   --f-brush: 'Reggae One', 'Noto Serif TC', 'Songti TC', 'PMingLiU', serif;
   --f-display: 'Noto Serif TC', 'Songti TC', 'PMingLiU', serif;
   --f-body: 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', system-ui, sans-serif;
@@ -328,3 +328,17 @@ h1, .net { white-space: nowrap; }
 
 /* 背景的水紋畫布（只在水墨主題顯示，見 components/SeaBg.js） */
 .seabg { display: none; position: fixed; left: 0; right: 0; bottom: 0; width: 100vw; height: 30vh; z-index: -1; pointer-events: none; }
+
+/* 手機：選取目標後的確認列（按下才執行） */
+.pendbar { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
+.pendbar .btn.primary { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* 橫屏手機：地圖佔滿可用高度，右側行動面板獨立捲動 */
+@media (orientation: landscape) and (max-height: 540px) {
+  .game { grid-template-columns: minmax(0, 1fr) 300px; gap: 12px; }
+  .board { top: 8px; }
+  .map { width: min(100%, calc((100dvh - 96px) * 1.5)); }
+  .side { max-height: calc(100dvh - 16px); overflow-y: auto; overscroll-behavior: contain; padding-bottom: 8px; }
+  .actions { position: sticky; bottom: 0; }
+  .legend { display: none; }
+}

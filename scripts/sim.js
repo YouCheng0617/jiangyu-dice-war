@@ -39,6 +39,7 @@ for (let g = 0; g < games; g++) {
     if (st.chain === 'dev') a = dev.length ? { type: 'develop', t: pick(dev) } : { type: 'end' };
     else if (st.chain === 'atk') a = atk.length ? { type: 'attack', ...pick(atk) } : { type: 'end' };
     else if (E.portOptions(st, s).length && Math.random() < 0.35) a = { type: 'port', t: pick(E.portOptions(st, s)) };
+    else if (E.airportOptions(st, s).length && Math.random() < 0.2) a = { type: 'airport', t: pick(E.airportOptions(st, s)) };
     else if (dev.length && Math.random() < 0.75) a = { type: 'develop', t: pick(dev) };
     else if (atk.length) a = { type: 'attack', ...pick(atk) };
     else if (mv.length && Math.random() < 0.2) a = { type: 'move', t: pick(mv) };
