@@ -170,6 +170,15 @@ function Entry({ name, setName, onCreate, onJoin, busy }) {
         </form>
         <p className="muted small">開房的人就是房主，遊戲在房主的瀏覽器上運算。房主要開著這個頁面，對局才能進行。</p>
       </section>
+      <details className="card rules install">
+        <summary>安裝到主畫面（可像 App 一樣開啟）</summary>
+        <ul>
+          <li><b>iPhone／iPad（Safari）</b>：點下方的「分享」圖示 →「加入主畫面」→「加入」。</li>
+          <li><b>Android（Chrome）</b>：點右上角的選單 ⋮ →「安裝應用程式」或「新增至主畫面」。</li>
+          <li><b>電腦（Chrome／Edge）</b>：點網址列右邊的安裝圖示，或選單裡的「安裝疆域骰戰」。</li>
+          <li>裝好後從主畫面開啟，會以全螢幕執行，不會有瀏覽器網址列。</li>
+        </ul>
+      </details>
     </main>
   );
 }

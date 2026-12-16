@@ -7,7 +7,15 @@ const THEME_BOOT = `document.documentElement.dataset.theme='xuan'`;
 
 export const metadata = {
   title: '疆域骰戰',
-  description: '兩人連線的回合制擲骰征服遊戲',
+  description: '2–4 人連線的回合制擲骰征服遊戲',
+  applicationName: '疆域骰戰',
+  // iPhone／iPad Safari「加入主畫面」：全螢幕、狀態列透明、主畫面圖示
+  appleWebApp: { capable: true, title: '疆域骰戰', statusBarStyle: 'black-translucent' },
+  icons: {
+    icon: [{ url: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' }],
+    apple: [{ url: '/icons/apple-touch-icon.png', sizes: '180x180', type: 'image/png' }],
+  },
+  formatDetection: { telephone: false },
 };
 
 export const viewport = {
